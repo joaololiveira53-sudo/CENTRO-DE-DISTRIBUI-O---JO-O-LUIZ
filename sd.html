@@ -1,0 +1,4522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAOS NA CASA</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#101018;
+    font-family:Arial,sans-serif;
+}
+
+canvas{
+    position:fixed;
+    inset:0;
+}
+
+#ui{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    color:white;
+}
+
+#logo{
+    position:absolute;
+    top:18px;
+    left:22px;
+
+    font-size:28px;
+    font-weight:1000;
+
+    color:#fff;
+
+    text-shadow:
+        3px 3px 0 #ff3b30,
+        6px 6px 0 #000;
+}
+
+#logo small{
+    display:block;
+
+    margin-top:4px;
+
+    font-size:9px;
+    letter-spacing:4px;
+
+    color:#ffe45c;
+
+    text-shadow:none;
+}
+
+#stats{
+    position:absolute;
+    top:20px;
+    right:20px;
+
+    width:220px;
+
+    padding:14px;
+
+    border-radius:14px;
+
+    background:
+        rgba(20,20,30,.75);
+
+    border:
+        2px solid
+        rgba(255,255,255,.15);
+
+    backdrop-filter:blur(8px);
+}
+
+.stat{
+    margin-bottom:8px;
+}
+
+.stat:last-child{
+    margin-bottom:0;
+}
+
+.label{
+    display:flex;
+    justify-content:space-between;
+
+    font-size:10px;
+    font-weight:bold;
+
+    color:#aaa;
+}
+
+.bar{
+    height:8px;
+
+    margin-top:4px;
+
+    border-radius:10px;
+
+    overflow:hidden;
+
+    background:#252530;
+}
+
+.fill{
+    height:100%;
+
+    width:100%;
+
+    transition:.15s;
+}
+
+#healthFill{
+    background:#ff3b30;
+}
+
+#energyFill{
+    background:#4d9fff;
+}
+
+#chaosFill{
+    background:
+        linear-gradient(
+            90deg,
+            #ffe600,
+            #ff6b00,
+            #ff003c
+        );
+}
+
+#objective{
+    position:absolute;
+
+    left:50%;
+    bottom:25px;
+
+    transform:translateX(-50%);
+
+    min-width:360px;
+
+    padding:12px 18px;
+
+    text-align:center;
+
+    background:
+        rgba(10,10,18,.8);
+
+    border:
+        2px solid
+        rgba(255,220,50,.35);
+
+    border-radius:30px;
+
+    font-size:13px;
+
+    backdrop-filter:blur(8px);
+}
+
+#event{
+    position:absolute;
+
+    left:50%;
+    top:22%;
+
+    transform:
+        translate(-50%,-50%)
+        scale(.8);
+
+    text-align:center;
+
+    opacity:0;
+
+    transition:
+        .35s;
+
+    pointer-events:none;
+}
+
+#event.show{
+    opacity:1;
+
+    transform:
+        translate(-50%,-50%)
+        scale(1);
+}
+
+#event h1{
+    font-size:50px;
+
+    color:#ffe45c;
+
+    text-shadow:
+        4px 4px 0 #000,
+        0 0 30px #ff7300;
+}
+
+#event p{
+    margin-top:7px;
+
+    font-size:14px;
+    font-weight:bold;
+
+    color:white;
+}
+
+#controls{
+    position:absolute;
+
+    left:20px;
+    bottom:20px;
+
+    font-size:10px;
+
+    line-height:1.8;
+
+    color:#aaa;
+}
+
+#miniMap{
+    position:absolute;
+
+    left:20px;
+    top:105px;
+
+    width:150px;
+    height:100px;
+
+    border-radius:10px;
+
+    background:
+        rgba(0,0,0,.45);
+
+    border:
+        2px solid
+        rgba(255,255,255,.15);
+}
+
+#gameOver{
+    position:fixed;
+    inset:0;
+
+    display:none;
+
+    align-items:center;
+    justify-content:center;
+
+    flex-direction:column;
+
+    background:
+        rgba(0,0,0,.75);
+
+    backdrop-filter:
+        blur(12px);
+
+    z-index:100;
+}
+
+#gameOver h1{
+    font-size:70px;
+
+    color:#ff3b30;
+
+    text-shadow:
+        5px 5px 0 #000;
+}
+
+#gameOver p{
+    margin-top:10px;
+
+    color:#ddd;
+}
+
+button{
+    margin-top:25px;
+
+    padding:15px 30px;
+
+    border:0;
+
+    border-radius:10px;
+
+    background:#ffe45c;
+
+    color:#111;
+
+    font-weight:900;
+
+    cursor:pointer;
+
+    box-shadow:
+        0 6px 0 #b89d00;
+}
+
+button:active{
+    transform:translateY(4px);
+
+    box-shadow:
+        0 2px 0 #b89d00;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui">
+
+    <div id="logo">
+        CAOS NA CASA
+        <small>UMA CASA NORMAL. DEFINITIVAMENTE.</small>
+    </div>
+
+    <div id="stats">
+
+        <div class="stat">
+            <div class="label">
+                <span>VIDA</span>
+                <span id="healthText">100</span>
+            </div>
+
+            <div class="bar">
+                <div
+                    id="healthFill"
+                    class="fill"
+                ></div>
+            </div>
+        </div>
+
+        <div class="stat">
+            <div class="label">
+                <span>ENERGIA</span>
+                <span id="energyText">100</span>
+            </div>
+
+            <div class="bar">
+                <div
+                    id="energyFill"
+                    class="fill"
+                ></div>
+            </div>
+        </div>
+
+        <div class="stat">
+            <div class="label">
+                <span>CAOS</span>
+                <span id="chaosText">0</span>
+            </div>
+
+            <div class="bar">
+                <div
+                    id="chaosFill"
+                    class="fill"
+                ></div>
+            </div>
+        </div>
+
+        <div style="
+            margin-top:10px;
+            display:flex;
+            justify-content:space-between;
+            font-size:12px;
+        ">
+            <span>💰</span>
+            <b id="coins">0</b>
+        </div>
+
+        <div style="
+            margin-top:6px;
+            display:flex;
+            justify-content:space-between;
+            font-size:12px;
+        ">
+            <span>⭐ PONTOS</span>
+            <b id="score">0</b>
+        </div>
+
+    </div>
+
+    <canvas id="miniMap"></canvas>
+
+    <div id="event">
+        <h1 id="eventTitle"></h1>
+        <p id="eventText"></p>
+    </div>
+
+    <div id="objective">
+        OBJETIVO: encontre 5 moedas antes que a casa enlouqueça.
+    </div>
+
+    <div id="controls">
+        <b>WASD</b> mover<br>
+        <b>SHIFT</b> correr<br>
+        <b>ESPAÇO</b> pular<br>
+        <b>E</b> interagir<br>
+        <b>CLIQUE</b> arremessar objeto<br>
+        <b>R</b> gritar
+    </div>
+
+</div>
+
+<div id="gameOver">
+    <h1>VOCÊ PERDEU</h1>
+    <p id="finalText"></p>
+    <button onclick="restart()">TENTAR NOVAMENTE</button>
+</div>
+
+
+<script>
+
+/* =========================================================
+   CAOS NA CASA
+   ENGINE
+========================================================= */
+
+const canvas =
+    document.getElementById("game");
+
+const ctx =
+    canvas.getContext("2d");
+
+const minimap =
+    document.getElementById("miniMap");
+
+const mctx =
+    minimap.getContext("2d");
+
+
+/* =========================================================
+   RESOLUÇÃO
+========================================================= */
+
+let W =
+    innerWidth;
+
+let H =
+    innerHeight;
+
+function resize(){
+
+    W=innerWidth;
+    H=innerHeight;
+
+    canvas.width=W;
+    canvas.height=H;
+
+}
+
+resize();
+
+addEventListener(
+    "resize",
+    resize
+);
+
+
+/* =========================================================
+   MUNDO
+========================================================= */
+
+const WORLD = {
+
+    width:3600,
+
+    height:2600
+
+};
+
+
+/* =========================================================
+   ESTADO
+========================================================= */
+
+const game={
+
+    running:true,
+
+    score:0,
+
+    coins:0,
+
+    chaos:0,
+
+    time:0,
+
+    eventTimer:0,
+
+    shake:0,
+
+    gravity:1,
+
+    weather:"normal",
+
+    objectiveCoins:5,
+
+    tornado:null
+
+};
+
+
+/* =========================================================
+   CÂMERA
+========================================================= */
+
+const camera={
+
+    x:0,
+
+    y:0,
+
+    shakeX:0,
+
+    shakeY:0
+
+};
+
+
+/* =========================================================
+   INPUT
+========================================================= */
+
+const keys={};
+
+const mouse={
+
+    x:0,
+
+    y:0,
+
+    down:false
+
+};
+
+addEventListener(
+    "keydown",
+    e=>{
+
+        keys[
+            e.key.toLowerCase()
+        ]=true;
+
+        if(
+            e.code==="Space"
+        )
+            keys.space=true;
+
+        if(
+            e.key.toLowerCase()==="r"
+        )
+            scream();
+
+    }
+);
+
+addEventListener(
+    "keyup",
+    e=>{
+
+        keys[
+            e.key.toLowerCase()
+        ]=false;
+
+        if(
+            e.code==="Space"
+        )
+            keys.space=false;
+
+    }
+);
+
+addEventListener(
+    "mousemove",
+    e=>{
+
+        mouse.x=e.clientX;
+        mouse.y=e.clientY;
+
+    }
+);
+
+addEventListener(
+    "mousedown",
+    ()=>{
+        mouse.down=true;
+    }
+);
+
+addEventListener(
+    "mouseup",
+    ()=>{
+        mouse.down=false;
+    }
+);
+
+
+/* =========================================================
+   UTILIDADES
+========================================================= */
+
+function rand(a,b){
+
+    return Math.random()*
+        (b-a)+a;
+
+}
+
+function clamp(v,a,b){
+
+    return Math.max(
+        a,
+        Math.min(b,v)
+    );
+
+}
+
+function dist(a,b){
+
+    return Math.hypot(
+        a.x-b.x,
+        a.y-b.y
+    );
+
+}
+
+function angle(a,b){
+
+    return Math.atan2(
+        b.y-a.y,
+        b.x-a.x
+    );
+
+}
+
+
+/* =========================================================
+   SOM
+========================================================= */
+
+let audio=null;
+
+function initAudio(){
+
+    if(audio)
+        return;
+
+    audio=
+        new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+}
+
+function beep(
+    frequency,
+    duration=.08,
+    type="square",
+    volume=.04
+){
+
+    if(!audio)
+        return;
+
+    const osc=
+        audio.createOscillator();
+
+    const gain=
+        audio.createGain();
+
+    osc.type=type;
+
+    osc.frequency.value=
+        frequency;
+
+    gain.gain.value=
+        volume;
+
+    osc.connect(gain);
+
+    gain.connect(
+        audio.destination
+    );
+
+    osc.start();
+
+    gain.gain.exponentialRampToValueAtTime(
+        .001,
+        audio.currentTime+
+        duration
+    );
+
+    osc.stop(
+        audio.currentTime+
+        duration
+    );
+
+}
+
+
+/* =========================================================
+   PLAYER
+========================================================= */
+
+const player={
+
+    x:500,
+
+    y:500,
+
+    vx:0,
+
+    vy:0,
+
+    radius:18,
+
+    speed:.7,
+
+    health:100,
+
+    energy:100,
+
+    coins:0,
+
+    score:0,
+
+    grounded:true,
+
+    jump:0,
+
+    invincible:0,
+
+    carried:null,
+
+    facing:0
+
+};
+
+
+/* =========================================================
+   OBJETOS
+========================================================= */
+
+const objects=[];
+
+const walls=[];
+
+const coins=[];
+
+const particles=[];
+
+const enemies=[];
+
+const projectiles=[];
+
+const doors=[];
+
+
+/* =========================================================
+   CRIAR RETÂNGULO
+========================================================= */
+
+function rect(
+    x,y,w,h,
+    color,
+    type="wall"
+){
+
+    return {
+
+        x,y,w,h,
+
+        color,
+
+        type,
+
+        vx:0,
+
+        vy:0,
+
+        rotation:0,
+
+        mass:1,
+
+        solid:true,
+
+        grabbed:false,
+
+        bounce:.45
+
+    };
+
+}
+
+
+/* =========================================================
+   CASA
+========================================================= */
+
+/* paredes externas */
+
+walls.push(
+    rect(
+        100,
+        100,
+        3400,
+        40,
+        "#50453d"
+    )
+);
+
+walls.push(
+    rect(
+        100,
+        2460,
+        3400,
+        40,
+        "#50453d"
+    )
+);
+
+walls.push(
+    rect(
+        100,
+        100,
+        40,
+        2400,
+        "#50453d"
+    )
+);
+
+walls.push(
+    rect(
+        3460,
+        100,
+        40,
+        2400,
+        "#50453d"
+    )
+);
+
+
+/* =========================================================
+   SALAS
+========================================================= */
+
+walls.push(
+    rect(
+        1300,
+        100,
+        40,
+        700,
+        "#594d44"
+    )
+);
+
+walls.push(
+    rect(
+        1300,
+        1100,
+        40,
+        600,
+        "#594d44"
+    )
+);
+
+walls.push(
+    rect(
+        2300,
+        100,
+        40,
+        500,
+        "#594d44"
+    )
+);
+
+walls.push(
+    rect(
+        2300,
+        900,
+        40,
+        800,
+        "#594d44"
+    )
+);
+
+walls.push(
+    rect(
+        700,
+        1700,
+        40,
+        760,
+        "#594d44"
+    )
+);
+
+walls.push(
+    rect(
+        1700,
+        1700,
+        40,
+        760,
+        "#594d44"
+    )
+);
+
+
+/* =========================================================
+   PORTAS
+========================================================= */
+
+function makeDoor(
+    x,y,w,h
+){
+
+    doors.push({
+
+        x,y,w,h,
+
+        open:false,
+
+        timer:0
+
+    });
+
+}
+
+makeDoor(
+    1300,
+    800,
+    40,
+    300
+);
+
+makeDoor(
+    2300,
+    600,
+    40,
+    300
+);
+
+makeDoor(
+    700,
+    1500,
+    40,
+    200
+);
+
+makeDoor(
+    1700,
+    1500,
+    40,
+    200
+);
+
+
+/* =========================================================
+   MÓVEIS
+========================================================= */
+
+function furniture(
+    x,y,w,h,color,type
+){
+
+    objects.push(
+        rect(
+            x,y,w,h,
+            color,
+            type
+        )
+    );
+
+}
+
+
+/* sala */
+
+furniture(
+    250,
+    250,
+    260,
+    100,
+    "#8c4a39",
+    "sofa"
+);
+
+furniture(
+    600,
+    300,
+    120,
+    70,
+    "#70452f",
+    "table"
+);
+
+furniture(
+    850,
+    200,
+    90,
+    200,
+    "#553a2a",
+    "bookcase"
+);
+
+
+/* cozinha */
+
+furniture(
+    1500,
+    250,
+    400,
+    80,
+    "#aaa",
+    "counter"
+);
+
+furniture(
+    1500,
+    450,
+    150,
+    150,
+    "#222",
+    "fridge"
+);
+
+furniture(
+    1800,
+    500,
+    100,
+    100,
+    "#d8b26e",
+    "pizza"
+);
+
+
+/* sala 2 */
+
+furniture(
+    2550,
+    250,
+    300,
+    100,
+    "#304d75",
+    "sofa"
+);
+
+furniture(
+    2900,
+    400,
+    130,
+    80,
+    "#8a613d",
+    "table"
+);
+
+
+/* quarto */
+
+furniture(
+    900,
+    1900,
+    250,
+    150,
+    "#7654a6",
+    "bed"
+);
+
+furniture(
+    1150,
+    2100,
+    100,
+    100,
+    "#533f70",
+    "closet"
+);
+
+
+/* outro quarto */
+
+furniture(
+    1900,
+    1900,
+    250,
+    150,
+    "#4c7f70",
+    "bed"
+);
+
+
+/* banheiro */
+
+furniture(
+    2700,
+    1900,
+    150,
+    100,
+    "#e8e8e8",
+    "toilet"
+);
+
+furniture(
+    3000,
+    1850,
+    120,
+    120,
+    "#aaa",
+    "bath"
+);
+
+
+/* =========================================================
+   MOEDAS
+========================================================= */
+
+function spawnCoin(x,y){
+
+    coins.push({
+
+        x,
+        y,
+
+        radius:12,
+
+        phase:
+            Math.random()*10,
+
+        collected:false
+
+    });
+
+}
+
+
+/* posições iniciais */
+
+[
+    [350,500],
+    [1000,500],
+    [1600,700],
+    [2700,700],
+    [3200,2100],
+    [1000,2250],
+    [2000,2200],
+    [3100,1300]
+]
+.forEach(
+    p=>
+        spawnCoin(
+            p[0],
+            p[1]
+        )
+);
+
+
+/* =========================================================
+   INIMIGO BASE
+========================================================= */
+
+function enemy(
+    x,
+    y,
+    type
+){
+
+    enemies.push({
+
+        x,
+        y,
+
+        vx:0,
+        vy:0,
+
+        radius:
+            type==="chicken"
+                ? 35
+                : 22,
+
+        type,
+
+        health:
+            type==="chicken"
+                ? 80
+                : 30,
+
+        maxHealth:
+            type==="chicken"
+                ? 80
+                : 30,
+
+        state:"wander",
+
+        target:null,
+
+        timer:
+            rand(30,100),
+
+        angle:
+            rand(
+                -Math.PI,
+                Math.PI
+            ),
+
+        speed:
+            type==="chicken"
+                ? 1.2
+                : 1.7
+
+    });
+
+}
+
+
+/* =========================================================
+   ANIMAIS
+========================================================= */
+
+enemy(
+    550,
+    800,
+    "cat"
+);
+
+enemy(
+    2000,
+    500,
+    "cat"
+);
+
+enemy(
+    3000,
+    1100,
+    "cat"
+);
+
+enemy(
+    2000,
+    2200,
+    "chicken"
+);
+
+
+/* =========================================================
+   COLISÃO CÍRCULO/RETÂNGULO
+========================================================= */
+
+function circleRectCollision(
+    c,
+    r
+){
+
+    const nx=
+        clamp(
+            c.x,
+            r.x,
+            r.x+r.w
+        );
+
+    const ny=
+        clamp(
+            c.y,
+            r.y,
+            r.y+r.h
+        );
+
+    const dx=
+        c.x-nx;
+
+    const dy=
+        c.y-ny;
+
+    const d=
+        dx*dx+
+        dy*dy;
+
+    return d<
+        c.radius*c.radius;
+
+}
+
+
+/* =========================================================
+   COLISÃO PLAYER
+========================================================= */
+
+function collidePlayer(){
+
+    const all=
+        [
+            ...walls,
+            ...objects.filter(
+                o=>o.solid
+            )
+        ];
+
+    for(
+        const r of all
+    ){
+
+        if(
+            circleRectCollision(
+                player,
+                r
+            )
+        ){
+
+            const cx=
+                clamp(
+                    player.x,
+                    r.x,
+                    r.x+r.w
+                );
+
+            const cy=
+                clamp(
+                    player.y,
+                    r.y,
+                    r.y+r.h
+                );
+
+            let dx=
+                player.x-cx;
+
+            let dy=
+                player.y-cy;
+
+            const d=
+                Math.hypot(
+                    dx,
+                    dy
+                )||.001;
+
+            const overlap=
+                player.radius-d;
+
+            if(
+                overlap>0
+            ){
+
+                dx/=d;
+                dy/=d;
+
+                player.x+=
+                    dx*overlap;
+
+                player.y+=
+                    dy*overlap;
+
+                player.vx*=-.3;
+                player.vy*=-.3;
+
+            }
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   FÍSICA DOS OBJETOS
+========================================================= */
+
+function physicsObject(o){
+
+    if(
+        o.grabbed
+    )
+        return;
+
+    o.vx*=.94;
+    o.vy*=.94;
+
+    o.x+=o.vx;
+    o.y+=o.vy;
+
+    o.rotation+=
+        (
+            o.vx+
+            o.vy
+        )*.01;
+
+
+    if(
+        o.x<140
+    ){
+
+        o.x=140;
+        o.vx*=-o.bounce;
+
+    }
+
+    if(
+        o.y<140
+    ){
+
+        o.y=140;
+        o.vy*=-o.bounce;
+
+    }
+
+    if(
+        o.x+o.w>
+        3460
+    ){
+
+        o.x=
+            3460-o.w;
+
+        o.vx*=-o.bounce;
+
+    }
+
+    if(
+        o.y+o.h>
+        2460
+    ){
+
+        o.y=
+            2460-o.h;
+
+        o.vy*=-o.bounce;
+
+    }
+
+}
+
+
+/* =========================================================
+   PEGAR / JOGAR
+========================================================= */
+
+function throwObject(){
+
+    let nearest=null;
+
+    let nearestDistance=100;
+
+
+    for(
+        const o of objects
+    ){
+
+        const d=
+            dist(
+                player,
+                {
+                    x:o.x+o.w/2,
+                    y:o.y+o.h/2
+                }
+            );
+
+        if(
+            d<nearestDistance
+        ){
+
+            nearestDistance=d;
+
+            nearest=o;
+
+        }
+
+    }
+
+
+    if(!nearest)
+        return;
+
+
+    const a=
+        angle(
+            player,
+            {
+                x:mouse.x+
+                    camera.x,
+                y:mouse.y+
+                    camera.y
+            }
+        );
+
+
+    nearest.vx=
+        Math.cos(a)*12;
+
+    nearest.vy=
+        Math.sin(a)*12;
+
+    nearest.grabbed=false;
+
+    game.chaos+=3;
+
+    game.score+=5;
+
+    beep(
+        160,
+        .06,
+        "sawtooth"
+    );
+
+
+    particleBurst(
+        nearest.x+
+        nearest.w/2,
+
+        nearest.y+
+        nearest.h/2,
+
+        "#ffcc44",
+        15
+    );
+
+}
+
+
+/* =========================================================
+   PARTÍCULAS
+========================================================= */
+
+function particleBurst(
+    x,y,
+    color,
+    count=20
+){
+
+    for(
+        let i=0;
+        i<count;
+        i++
+    ){
+
+        const a=
+            Math.random()*
+            Math.PI*2;
+
+        const s=
+            rand(
+                1,
+                7
+            );
+
+        particles.push({
+
+            x,y,
+
+            vx:
+                Math.cos(a)*s,
+
+            vy:
+                Math.sin(a)*s,
+
+            life:1,
+
+            size:
+                rand(2,7),
+
+            color
+
+        });
+
+    }
+
+}
+
+
+/* =========================================================
+   JOGADOR
+========================================================= */
+
+function updatePlayer(){
+
+    let dx=0;
+    let dy=0;
+
+    if(keys.w)
+        dy--;
+
+    if(keys.s)
+        dy++;
+
+    if(keys.a)
+        dx--;
+
+    if(keys.d)
+        dx++;
+
+
+    if(dx||dy){
+
+        const len=
+            Math.hypot(
+                dx,
+                dy
+            );
+
+        dx/=len;
+        dy/=len;
+
+    }
+
+
+    let speed=
+        player.speed;
+
+
+    if(
+        keys.shift &&
+        player.energy>0
+    ){
+
+        speed*=2.2;
+
+        player.energy-=.7;
+
+        particleBurst(
+            player.x,
+            player.y,
+            "#ffff66",
+            1
+        );
+
+    }
+    else{
+
+        player.energy+=.25;
+
+    }
+
+
+    player.energy=
+        clamp(
+            player.energy,
+            0,
+            100
+        );
+
+
+    player.vx+=
+        dx*speed;
+
+    player.vy+=
+        dy*speed;
+
+
+    player.vx*=.78;
+    player.vy*=.78;
+
+
+    player.x+=
+        player.vx;
+
+    player.y+=
+        player.vy;
+
+
+    player.x=
+        clamp(
+            player.x,
+            150,
+            3450
+        );
+
+    player.y=
+        clamp(
+            player.y,
+            150,
+            2410
+        );
+
+
+    if(
+        keys.space &&
+        player.grounded
+    ){
+
+        player.grounded=false;
+
+        player.jump=15;
+
+        beep(
+            300,
+            .08,
+            "triangle"
+        );
+
+    }
+
+
+    if(
+        !player.grounded
+    ){
+
+        player.jump-=.7;
+
+        if(
+            player.jump<=0
+        ){
+
+            player.grounded=true;
+
+        }
+
+    }
+
+
+    collidePlayer();
+
+
+    if(
+        player.invincible>0
+    )
+        player.invincible--;
+
+
+    if(
+        mouse.down
+    ){
+
+        throwObject();
+
+        mouse.down=false;
+
+    }
+
+}
+
+
+/* =========================================================
+   IA
+========================================================= */
+
+function updateEnemies(){
+
+    for(
+        const e of enemies
+    ){
+
+        e.timer--;
+
+
+        const d=
+            dist(
+                e,
+                player
+            );
+
+
+        if(
+            d<300
+        ){
+
+            e.state="chase";
+
+        }
+        else if(
+            e.timer<=0
+        ){
+
+            e.timer=
+                rand(
+                    60,
+                    180
+                );
+
+            e.state="wander";
+
+            e.angle=
+                rand(
+                    -Math.PI,
+                    Math.PI
+                );
+
+        }
+
+
+        if(
+            e.state==="chase"
+        ){
+
+            e.angle=
+                angle(
+                    e,
+                    player
+                );
+
+        }
+
+
+        e.vx=
+            Math.cos(e.angle)*
+            e.speed;
+
+        e.vy=
+            Math.sin(e.angle)*
+            e.speed;
+
+
+        e.x+=e.vx;
+
+        e.y+=e.vy;
+
+
+        e.x=
+            clamp(
+                e.x,
+                160,
+                3400
+            );
+
+        e.y=
+            clamp(
+                e.y,
+                160,
+                2380
+            );
+
+
+        if(
+            d<
+            e.radius+
+            player.radius
+        ){
+
+            hurtPlayer(
+                e.type==="chicken"
+                    ? 20
+                    : 8
+            );
+
+            const a=
+                angle(
+                    e,
+                    player
+                );
+
+            player.vx+=
+                Math.cos(a)*8;
+
+            player.vy+=
+                Math.sin(a)*8;
+
+        }
+
+
+        /* gato rouba moedas */
+
+        if(
+            e.type==="cat" &&
+            d<250 &&
+            Math.random()<.005 &&
+            player.coins>0
+        ){
+
+            player.coins--;
+
+            game.coins=
+                player.coins;
+
+            game.score=
+                Math.max(
+                    0,
+                    game.score-50
+                );
+
+            eventMessage(
+                "🐈 LADRÃO!",
+                "O gato roubou sua moeda."
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   DANO
+========================================================= */
+
+function hurtPlayer(
+    amount
+){
+
+    if(
+        player.invincible>0
+    )
+        return;
+
+    player.health-=amount;
+
+    player.invincible=35;
+
+    game.shake+=10;
+
+    particleBurst(
+        player.x,
+        player.y,
+        "#ff3333",
+        20
+    );
+
+    beep(
+        80,
+        .15,
+        "sawtooth"
+    );
+
+
+    if(
+        player.health<=0
+    ){
+
+        player.health=0;
+
+        gameOver();
+
+    }
+
+}
+
+
+/* =========================================================
+   MOEDAS
+========================================================= */
+
+function updateCoins(){
+
+    for(
+        const c of coins
+    ){
+
+        c.phase+=.05;
+
+
+        if(
+            c.collected
+        )
+            continue;
+
+
+        if(
+            dist(
+                player,
+                c
+            )<
+            player.radius+
+            c.radius
+        ){
+
+            c.collected=true;
+
+            player.coins++;
+
+            game.coins=
+                player.coins;
+
+            game.score+=250;
+
+            game.chaos+=2;
+
+            particleBurst(
+                c.x,
+                c.y,
+                "#ffe600",
+                25
+            );
+
+            beep(
+                800,
+                .1,
+                "sine"
+            );
+
+
+            if(
+                player.coins>=
+                game.objectiveCoins
+            ){
+
+                eventMessage(
+                    "MISSÃO COMPLETA!",
+                    "Agora tente não destruir a casa."
+                );
+
+                game.objectiveCoins+=5;
+
+                game.chaos+=15;
+
+            }
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   EVENTOS ALEATÓRIOS
+========================================================= */
+
+const events=[
+
+    {
+        title:"🐔 GALINHA GIGANTE!",
+        text:"Ela ficou muito irritada.",
+        fn:giantChicken
+    },
+
+    {
+        title:"🌪️ TORNADO!",
+        text:"Provavelmente não está coberto pelo seguro.",
+        fn:startTornado
+    },
+
+    {
+        title:"🍕 CHUVA DE PIZZA!",
+        text:"Finalmente uma emergência importante.",
+        fn:pizzaRain
+    },
+
+    {
+        title:"🪑 REVOLTA DOS MÓVEIS!",
+        text:"Os móveis decidiram fugir.",
+        fn:angryFurniture
+    },
+
+    {
+        title:"🐱 INVASÃO DOS GATOS!",
+        text:"Há gatos demais.",
+        fn:catInvasion
+    },
+
+    {
+        title:"🌑 APAGÃO!",
+        text:"Você definitivamente não deveria estar sozinho.",
+        fn:blackout
+    }
+
+];
+
+
+function eventMessage(
+    title,
+    text
+){
+
+    document
+        .getElementById(
+            "eventTitle"
+        )
+        .textContent=title;
+
+    document
+        .getElementById(
+            "eventText"
+        )
+        .textContent=text;
+
+    const el=
+        document.getElementById(
+            "event"
+        );
+
+    el.classList.add("show");
+
+    setTimeout(
+        ()=>{
+            el.classList.remove("show");
+        },
+        3000
+    );
+
+}
+
+
+/* =========================================================
+   EVENTO GALINHA
+========================================================= */
+
+function giantChicken(){
+
+    enemy(
+        player.x+
+        rand(-400,400),
+
+        player.y+
+        rand(-400,400),
+
+        "chicken"
+    );
+
+    game.chaos+=15;
+
+}
+
+
+/* =========================================================
+   TORNADO
+========================================================= */
+
+function startTornado(){
+
+    game.tornado={
+
+        x:rand(
+            500,
+            3100
+        ),
+
+        y:rand(
+            500,
+            2100
+        ),
+
+        life:800,
+
+        radius:250
+
+    };
+
+}
+
+
+/* =========================================================
+   PIZZA
+========================================================= */
+
+function pizzaRain(){
+
+    for(
+        let i=0;
+        i<20;
+        i++
+    ){
+
+        furniture(
+            rand(
+                200,
+                3300
+            ),
+            rand(
+                200,
+                2300
+            ),
+            60,
+            35,
+            "#e9b45c",
+            "pizza"
+        );
+
+    }
+
+    game.chaos+=10;
+
+}
+
+
+/* =========================================================
+   MÓVEIS MALUCOS
+========================================================= */
+
+function angryFurniture(){
+
+    for(
+        const o of objects
+    ){
+
+        o.vx=
+            rand(-10,10);
+
+        o.vy=
+            rand(-10,10);
+
+        o.grabbed=false;
+
+    }
+
+    game.shake+=15;
+
+}
+
+
+/* =========================================================
+   GATOS
+========================================================= */
+
+function catInvasion(){
+
+    for(
+        let i=0;
+        i<8;
+        i++
+    ){
+
+        enemy(
+            rand(200,3300),
+            rand(200,2300),
+            "cat"
+        );
+
+    }
+
+    game.chaos+=20;
+
+}
+
+
+/* =========================================================
+   APAGÃO
+========================================================= */
+
+let blackoutTimer=0;
+
+function blackout(){
+
+    blackoutTimer=500;
+
+    game.chaos+=12;
+
+}
+
+
+/* =========================================================
+   TORNADO UPDATE
+========================================================= */
+
+function updateTornado(){
+
+    if(
+        !game.tornado
+    )
+        return;
+
+
+    const t=
+        game.tornado;
+
+
+    t.life--;
+
+    t.x+=
+        Math.sin(
+            game.time*.01
+        )*2;
+
+    t.y+=
+        Math.cos(
+            game.time*.008
+        )*2;
+
+
+    const d=
+        dist(
+            player,
+            t
+        );
+
+
+    if(
+        d<t.radius
+    ){
+
+        const a=
+            angle(
+                t,
+                player
+            );
+
+        const force=
+            (
+                1-
+                d/t.radius
+            )*2;
+
+        player.vx+=
+            Math.cos(a)*
+            force;
+
+        player.vy+=
+            Math.sin(a)*
+            force;
+
+        hurtPlayer(.15);
+
+    }
+
+
+    for(
+        const o of objects
+    ){
+
+        const d=
+            dist(
+                {
+                    x:o.x,
+                    y:o.y
+                },
+                t
+            );
+
+        if(
+            d<t.radius
+        ){
+
+            const a=
+                angle(
+                    t,
+                    {
+                        x:o.x,
+                        y:o.y
+                    }
+                );
+
+            o.vx+=
+                Math.cos(a)*.4;
+
+            o.vy+=
+                Math.sin(a)*.4;
+
+        }
+
+    }
+
+
+    if(
+        t.life<=0
+    ){
+
+        game.tornado=null;
+
+    }
+
+}
+
+
+/* =========================================================
+   GRITO
+========================================================= */
+
+function scream(){
+
+    game.chaos+=5;
+
+    game.shake+=12;
+
+    eventMessage(
+        "AAAAAA!",
+        "Você gritou. Nada resolveu."
+    );
+
+    for(
+        const e of enemies
+    ){
+
+        if(
+            dist(
+                e,
+                player
+            )<400
+        ){
+
+            e.angle=
+                angle(
+                    player,
+                    e
+                )+
+                Math.PI;
+
+        }
+
+    }
+
+    beep(
+        100,
+        .3,
+        "sawtooth",
+        .08
+    );
+
+}
+
+
+/* =========================================================
+   CAOS AUTOMÁTICO
+========================================================= */
+
+function randomEvent(){
+
+    if(
+        Math.random()>.7
+    )
+        return;
+
+    const event=
+        events[
+            Math.floor(
+                Math.random()*
+                events.length
+            )
+        ];
+
+    eventMessage(
+        event.title,
+        event.text
+    );
+
+    event.fn();
+
+}
+
+
+/* =========================================================
+   OBJETIVO DINÂMICO
+========================================================= */
+
+function updateObjective(){
+
+    const text=
+        document.getElementById(
+            "objective"
+        );
+
+    if(
+        player.coins<
+        game.objectiveCoins
+    ){
+
+        text.textContent=
+            `OBJETIVO: encontre ${
+                game.objectiveCoins
+            } moedas. Você tem ${
+                player.coins
+            }.`;
+
+    }
+    else{
+
+        text.textContent=
+            "OBJETIVO: sobreviva ao CAOS.";
+
+    }
+
+}
+
+
+/* =========================================================
+   CÂMERA
+========================================================= */
+
+function updateCamera(){
+
+    camera.x+=
+        (
+            player.x-
+            W/2-
+            camera.x
+        )*.08;
+
+    camera.y+=
+        (
+            player.y-
+            H/2-
+            camera.y
+        )*.08;
+
+
+    camera.x=
+        clamp(
+            camera.x,
+            0,
+            WORLD.width-W
+        );
+
+    camera.y=
+        clamp(
+            camera.y,
+            0,
+            WORLD.height-H
+        );
+
+
+    if(
+        game.shake>0
+    ){
+
+        camera.shakeX=
+            rand(
+                -game.shake,
+                game.shake
+            );
+
+        camera.shakeY=
+            rand(
+                -game.shake,
+                game.shake
+            );
+
+        game.shake*=.88;
+
+    }
+    else{
+
+        camera.shakeX=0;
+        camera.shakeY=0;
+
+    }
+
+}
+
+
+/* =========================================================
+   PARTÍCULAS UPDATE
+========================================================= */
+
+function updateParticles(){
+
+    for(
+        let i=
+            particles.length-1;
+        i>=0;
+        i--
+    ){
+
+        const p=
+            particles[i];
+
+        p.x+=p.vx;
+
+        p.y+=p.vy;
+
+        p.vx*=.96;
+
+        p.vy*=.96;
+
+        p.life-=.025;
+
+        if(
+            p.life<=0
+        ){
+
+            particles.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   FÍSICA GERAL
+========================================================= */
+
+function updateObjects(){
+
+    for(
+        const o of objects
+    ){
+
+        physicsObject(o);
+
+    }
+
+}
+
+
+/* =========================================================
+   DESENHO DO CHÃO
+========================================================= */
+
+function drawFloor(){
+
+    ctx.fillStyle=
+        "#c9b99f";
+
+    ctx.fillRect(
+        -camera.x,
+        -camera.y,
+        WORLD.width,
+        WORLD.height
+    );
+
+
+    /* piso quadriculado */
+
+    const size=80;
+
+    ctx.strokeStyle=
+        "rgba(80,60,40,.12)";
+
+    ctx.lineWidth=1;
+
+
+    const startX=
+        Math.floor(
+            camera.x/size
+        )*size;
+
+    const endX=
+        camera.x+W+size;
+
+
+    for(
+        let x=startX;
+        x<endX;
+        x+=size
+    ){
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            x-camera.x,
+            0
+        );
+
+        ctx.lineTo(
+            x-camera.x,
+            H
+        );
+
+        ctx.stroke();
+
+    }
+
+
+    const startY=
+        Math.floor(
+            camera.y/size
+        )*size;
+
+    const endY=
+        camera.y+H+size;
+
+
+    for(
+        let y=startY;
+        y<endY;
+        y+=size
+    ){
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            0,
+            y-camera.y
+        );
+
+        ctx.lineTo(
+            W,
+            y-camera.y
+        );
+
+        ctx.stroke();
+
+    }
+
+}
+
+
+/* =========================================================
+   DESENHAR PAREDES
+========================================================= */
+
+function drawWalls(){
+
+    for(
+        const w of walls
+    ){
+
+        ctx.fillStyle=
+            w.color;
+
+        ctx.fillRect(
+            w.x-camera.x,
+            w.y-camera.y,
+            w.w,
+            w.h
+        );
+
+
+        ctx.strokeStyle=
+            "rgba(0,0,0,.3)";
+
+        ctx.strokeRect(
+            w.x-camera.x,
+            w.y-camera.y,
+            w.w,
+            w.h
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   DESENHAR PORTAS
+========================================================= */
+
+function drawDoors(){
+
+    for(
+        const d of doors
+    ){
+
+        if(
+            d.open
+        )
+            continue;
+
+        ctx.fillStyle=
+            "#70402b";
+
+        ctx.fillRect(
+            d.x-camera.x,
+            d.y-camera.y,
+            d.w,
+            d.h
+        );
+
+        ctx.fillStyle=
+            "#d9ad61";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            d.x-camera.x+
+            d.w*.7,
+            d.y-camera.y+
+            d.h/2,
+            5,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+}
+
+
+/* =========================================================
+   DESENHAR MÓVEIS
+========================================================= */
+
+function drawObject(o){
+
+    const x=
+        o.x-camera.x;
+
+    const y=
+        o.y-camera.y;
+
+
+    ctx.save();
+
+    ctx.translate(
+        x+o.w/2,
+        y+o.h/2
+    );
+
+    ctx.rotate(
+        o.rotation
+    );
+
+
+    /* sombra */
+
+    ctx.fillStyle=
+        "rgba(0,0,0,.18)";
+
+    ctx.fillRect(
+        -o.w/2+8,
+        -o.h/2+8,
+        o.w,
+        o.h
+    );
+
+
+    ctx.fillStyle=
+        o.color;
+
+    ctx.fillRect(
+        -o.w/2,
+        -o.h/2,
+        o.w,
+        o.h
+    );
+
+
+    /* detalhes */
+
+    if(
+        o.type==="fridge"
+    ){
+
+        ctx.fillStyle=
+            "#ddd";
+
+        ctx.fillRect(
+            -o.w/2+8,
+            -o.h/2+8,
+            o.w-16,
+            o.h/2-12
+        );
+
+        ctx.fillStyle=
+            "#111";
+
+        ctx.fillRect(
+            o.w/2-15,
+            -o.h/2+15,
+            4,
+            35
+        );
+
+    }
+
+
+    if(
+        o.type==="sofa"
+    ){
+
+        ctx.fillStyle=
+            "rgba(255,255,255,.15)";
+
+        ctx.fillRect(
+            -o.w/2+10,
+            -o.h/2+10,
+            o.w-20,
+            20
+        );
+
+    }
+
+
+    if(
+        o.type==="pizza"
+    ){
+
+        ctx.fillStyle=
+            "#e8c06b";
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            -o.w/2,
+            o.h/2
+        );
+
+        ctx.lineTo(
+            0,
+            -o.h/2
+        );
+
+        ctx.lineTo(
+            o.w/2,
+            o.h/2
+        );
+
+        ctx.closePath();
+
+        ctx.fill();
+
+        ctx.fillStyle=
+            "#e33";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            -10,
+            8,
+            5,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.beginPath();
+
+        ctx.arc(
+            12,
+            10,
+            5,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+
+    if(
+        o.type==="toilet"
+    ){
+
+        ctx.fillStyle=
+            "#fff";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            0,
+            0,
+            o.w*.35,
+            o.h*.4,
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.fillStyle=
+            "#80d9ff";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            0,
+            0,
+            o.w*.2,
+            o.h*.22,
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   DESENHAR MOEDAS
+========================================================= */
+
+function drawCoins(){
+
+    for(
+        const c of coins
+    ){
+
+        if(
+            c.collected
+        )
+            continue;
+
+        const y=
+            c.y+
+            Math.sin(
+                c.phase
+            )*6;
+
+
+        ctx.save();
+
+        ctx.translate(
+            c.x-camera.x,
+            y-camera.y
+        );
+
+        ctx.rotate(
+            c.phase
+        );
+
+        ctx.shadowBlur=20;
+
+        ctx.shadowColor=
+            "#ffe600";
+
+        ctx.fillStyle=
+            "#ffe600";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            c.radius,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.fillStyle=
+            "#fff3a3";
+
+        ctx.font=
+            "bold 14px Arial";
+
+        ctx.textAlign=
+            "center";
+
+        ctx.textBaseline=
+            "middle";
+
+        ctx.fillText(
+            "$",
+            0,
+            1
+        );
+
+        ctx.restore();
+
+    }
+
+}
+
+
+/* =========================================================
+   DESENHAR INIMIGOS
+========================================================= */
+
+function drawEnemy(e){
+
+    const x=
+        e.x-camera.x;
+
+    const y=
+        e.y-camera.y;
+
+
+    ctx.save();
+
+    ctx.translate(
+        x,
+        y
+    );
+
+    ctx.rotate(
+        e.angle
+    );
+
+
+    if(
+        e.type==="cat"
+    ){
+
+        /* corpo */
+
+        ctx.fillStyle=
+            "#222";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            e.radius,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+
+        /* orelhas */
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            -20,
+            -15
+        );
+
+        ctx.lineTo(
+            -10,
+            -40
+        );
+
+        ctx.lineTo(
+            0,
+            -15
+        );
+
+        ctx.fill();
+
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            20,
+            -15
+        );
+
+        ctx.lineTo(
+            10,
+            -40
+        );
+
+        ctx.lineTo(
+            0,
+            -15
+        );
+
+        ctx.fill();
+
+
+        /* olhos */
+
+        ctx.fillStyle=
+            "#7cff00";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            -8,
+            -3,
+            4,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.beginPath();
+
+        ctx.arc(
+            8,
+            -3,
+            4,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+
+    if(
+        e.type==="chicken"
+    ){
+
+        /* galinha */
+
+        ctx.fillStyle=
+            "#fff4dd";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            e.radius,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+
+        ctx.fillStyle=
+            "#e22";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            -35,
+            16,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+
+        ctx.fillStyle=
+            "#ffbf00";
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            20,
+            -35
+        );
+
+        ctx.lineTo(
+            40,
+            -28
+        );
+
+        ctx.lineTo(
+            20,
+            -20
+        );
+
+        ctx.fill();
+
+
+        ctx.fillStyle=
+            "#111";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            -5,
+            -39,
+            3,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   DESENHAR PLAYER
+========================================================= */
+
+function drawPlayer(){
+
+    const x=
+        player.x-camera.x;
+
+    const y=
+        player.y-camera.y;
+
+
+    ctx.save();
+
+    ctx.translate(
+        x,
+        y
+    );
+
+
+    if(
+        player.invincible%6<3
+    ){
+
+        ctx.globalAlpha=.45;
+
+    }
+
+
+    /* sombra */
+
+    ctx.fillStyle=
+        "rgba(0,0,0,.2)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        0,
+        14,
+        22,
+        8,
+        0,
+        0,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+
+    /* pernas */
+
+    ctx.fillStyle=
+        "#263238";
+
+    ctx.fillRect(
+        -13,
+        5,
+        9,
+        18
+    );
+
+    ctx.fillRect(
+        4,
+        5,
+        9,
+        18
+    );
+
+
+    /* corpo */
+
+    ctx.fillStyle=
+        "#3f8cff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        -8,
+        20,
+        0,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+
+    /* cabeça */
+
+    ctx.fillStyle=
+        "#ffd0a6";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        -30,
+        13,
+        0,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+
+    /* cabelo */
+
+    ctx.fillStyle=
+        "#42291f";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        -35,
+        14,
+        Math.PI,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+
+    /* olhos */
+
+    ctx.fillStyle=
+        "#111";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        -5,
+        -30,
+        2,
+        0,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+    ctx.beginPath();
+
+    ctx.arc(
+        5,
+        -30,
+        2,
+        0,
+        Math.PI*2
+    );
+
+    ctx.fill();
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   DESENHAR PARTÍCULAS
+========================================================= */
+
+function drawParticles(){
+
+    for(
+        const p of particles
+    ){
+
+        ctx.globalAlpha=
+            p.life;
+
+        ctx.fillStyle=
+            p.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x-camera.x,
+            p.y-camera.y,
+            p.size,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+    }
+
+    ctx.globalAlpha=1;
+
+}
+
+
+/* =========================================================
+   TORNADO DESENHO
+========================================================= */
+
+function drawTornado(){
+
+    if(
+        !game.tornado
+    )
+        return;
+
+
+    const t=
+        game.tornado;
+
+
+    ctx.save();
+
+    ctx.translate(
+        t.x-camera.x,
+        t.y-camera.y
+    );
+
+
+    for(
+        let i=0;
+        i<9;
+        i++
+    ){
+
+        const r=
+            30+i*25;
+
+        ctx.strokeStyle=
+            `rgba(
+                100,
+                100,
+                100,
+                ${.5-i*.04}
+            )`;
+
+        ctx.lineWidth=
+            12-i;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            0,
+            0,
+            r,
+            game.time*.03+i,
+            game.time*.03+i+
+            Math.PI*1.4
+        );
+
+        ctx.stroke();
+
+    }
+
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   APAGÃO
+========================================================= */
+
+function drawBlackout(){
+
+    if(
+        blackoutTimer<=0
+    )
+        return;
+
+    const gradient=
+        ctx.createRadialGradient(
+            player.x-camera.x,
+            player.y-camera.y,
+            80,
+            player.x-camera.x,
+            player.y-camera.y,
+            600
+        );
+
+    gradient.addColorStop(
+        0,
+        "rgba(0,0,0,0)"
+    );
+
+    gradient.addColorStop(
+        1,
+        "rgba(0,0,0,.97)"
+    );
+
+    ctx.fillStyle=gradient;
+
+    ctx.fillRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+}
+
+
+/* =========================================================
+   MINIMAPA
+========================================================= */
+
+function drawMiniMap(){
+
+    const mw=
+        minimap.width;
+
+    const mh=
+        minimap.height;
+
+
+    mctx.clearRect(
+        0,
+        0,
+        mw,
+        mh
+    );
+
+
+    mctx.fillStyle=
+        "#17171d";
+
+    mctx.fillRect(
+        0,
+        0,
+        mw,
+        mh
+    );
+
+
+    const sx=
+        mw/WORLD.width;
+
+    const sy=
+        mh/WORLD.height;
+
+
+    /* paredes */
+
+    mctx.fillStyle=
+        "#554";
+
+    for(
+        const w of walls
+    ){
+
+        mctx.fillRect(
+            w.x*sx,
+            w.y*sy,
+            w.w*sx,
+            w.h*sy
+        );
+
+    }
+
+
+    /* player */
+
+    mctx.fillStyle=
+        "#00ffff";
+
+    mctx.beginPath();
+
+    mctx.arc(
+        player.x*sx,
+        player.y*sy,
+        3,
+        0,
+        Math.PI*2
+    );
+
+    mctx.fill();
+
+
+    /* inimigos */
+
+    mctx.fillStyle=
+        "#ff3344";
+
+    for(
+        const e of enemies
+    ){
+
+        mctx.beginPath();
+
+        mctx.arc(
+            e.x*sx,
+            e.y*sy,
+            2,
+            0,
+            Math.PI*2
+        );
+
+        mctx.fill();
+
+    }
+
+
+    /* moedas */
+
+    mctx.fillStyle=
+        "#ffe600";
+
+    for(
+        const c of coins
+    ){
+
+        if(
+            !c.collected
+        ){
+
+            mctx.fillRect(
+                c.x*sx-1,
+                c.y*sy-1,
+                3,
+                3
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   UI
+========================================================= */
+
+function updateUI(){
+
+    document
+        .getElementById(
+            "healthText"
+        )
+        .textContent=
+            Math.round(
+                player.health
+            );
+
+    document
+        .getElementById(
+            "energyText"
+        )
+        .textContent=
+            Math.round(
+                player.energy
+            );
+
+    document
+        .getElementById(
+            "chaosText"
+        )
+        .textContent=
+            Math.round(
+                game.chaos
+            );
+
+    document
+        .getElementById(
+            "coins"
+        )
+        .textContent=
+            player.coins;
+
+    document
+        .getElementById(
+            "score"
+        )
+        .textContent=
+            game.score;
+
+
+    document
+        .getElementById(
+            "healthFill"
+        )
+        .style.width=
+            player.health+"%";
+
+    document
+        .getElementById(
+            "energyFill"
+        )
+        .style.width=
+            player.energy+"%";
+
+    document
+        .getElementById(
+            "chaosFill"
+        )
+        .style.width=
+            clamp(
+                game.chaos,
+                0,
+                100
+            )+"%";
+
+
+    updateObjective();
+
+}
+
+
+/* =========================================================
+   CICLO PRINCIPAL
+========================================================= */
+
+let last=
+    performance.now();
+
+
+function loop(now){
+
+    const dt=
+        Math.min(
+            32,
+            now-last
+        );
+
+    last=now;
+
+
+    if(
+        game.running
+    ){
+
+        game.time+=dt;
+
+
+        updatePlayer();
+
+        updateEnemies();
+
+        updateCoins();
+
+        updateObjects();
+
+        updateParticles();
+
+        updateTornado();
+
+        updateCamera();
+
+
+        /* CAOS */
+
+        game.chaos+=
+            .002;
+
+
+        if(
+            game.chaos>100
+        ){
+
+            game.chaos=100;
+
+        }
+
+
+        /* eventos */
+
+        game.eventTimer-=dt;
+
+
+        if(
+            game.eventTimer<=0
+        ){
+
+            game.eventTimer=
+                rand(
+                    10000,
+                    22000
+                );
+
+            if(
+                Math.random()<.55
+            ){
+
+                randomEvent();
+
+            }
+
+        }
+
+
+        if(
+            blackoutTimer>0
+        ){
+
+            blackoutTimer-=dt;
+
+        }
+
+
+        updateUI();
+
+    }
+
+
+    /* =====================================================
+       RENDER
+    ===================================================== */
+
+    ctx.clearRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+
+    ctx.save();
+
+    ctx.translate(
+        camera.shakeX,
+        camera.shakeY
+    );
+
+
+    drawFloor();
+
+    drawWalls();
+
+    drawDoors();
+
+
+    for(
+        const o of objects
+    ){
+
+        drawObject(o);
+
+    }
+
+
+    drawCoins();
+
+
+    for(
+        const e of enemies
+    ){
+
+        drawEnemy(e);
+
+    }
+
+
+    drawTornado();
+
+    drawParticles();
+
+    drawPlayer();
+
+    drawBlackout();
+
+
+    ctx.restore();
+
+
+    drawMiniMap();
+
+
+    requestAnimationFrame(
+        loop
+    );
+
+}
+
+
+requestAnimationFrame(
+    loop
+);
+
+
+/* =========================================================
+   GAME OVER
+========================================================= */
+
+function gameOver(){
+
+    game.running=false;
+
+    document
+        .getElementById(
+            "finalText"
+        )
+        .textContent=
+            `Você fez ${
+                game.score
+            } pontos e encontrou ${
+                player.coins
+            } moedas.`;
+
+    document
+        .getElementById(
+            "gameOver"
+        )
+        .style.display=
+            "flex";
+
+}
+
+
+/* =========================================================
+   RESTART
+========================================================= */
+
+function restart(){
+
+    location.reload();
+
+}
+
+
+/* =========================================================
+   INICIAR ÁUDIO
+========================================================= */
+
+addEventListener(
+    "mousedown",
+    initAudio,
+    {once:true}
+);
+
+
+/* =========================================================
+   PORTAS INTERATIVAS
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        for(
+            const d of doors
+        ){
+
+            const px=
+                player.x;
+
+            const py=
+                player.y;
+
+
+            const cx=
+                d.x+d.w/2;
+
+            const cy=
+                d.y+d.h/2;
+
+
+            if(
+                Math.hypot(
+                    px-cx,
+                    py-cy
+                )<100
+            ){
+
+                d.open=true;
+
+                d.timer=100;
+
+            }
+
+
+            if(
+                d.timer>0
+            ){
+
+                d.timer--;
+
+            }
+            else{
+
+                d.open=false;
+
+            }
+
+        }
+
+    },
+    50
+);
+
+
+/* =========================================================
+   COLISÃO COM PORTAS
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        for(
+            const d of doors
+        ){
+
+            if(
+                d.open
+            )
+                continue;
+
+
+            const fake=
+                {
+                    x:d.x,
+                    y:d.y,
+                    w:d.w,
+                    h:d.h
+                };
+
+
+            if(
+                circleRectCollision(
+                    player,
+                    fake
+                )
+            ){
+
+                const a=
+                    angle(
+                        {
+                            x:d.x+d.w/2,
+                            y:d.y+d.h/2
+                        },
+                        player
+                    );
+
+
+                player.x+=
+                    Math.cos(a)*5;
+
+                player.y+=
+                    Math.sin(a)*5;
+
+            }
+
+        }
+
+    },
+    16
+);
+
+
+/* =========================================================
+   OBJETOS INTERAGÍVEIS
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        if(
+            keys.e
+        ){
+
+            keys.e=false;
+
+            let nearest=null;
+
+            let dmin=100;
+
+
+            for(
+                const o of objects
+            ){
+
+                const d=
+                    dist(
+                        player,
+                        {
+                            x:
+                                o.x+
+                                o.w/2,
+
+                            y:
+                                o.y+
+                                o.h/2
+                        }
+                    );
+
+
+                if(
+                    d<dmin
+                ){
+
+                    dmin=d;
+
+                    nearest=o;
+
+                }
+
+            }
+
+
+            if(nearest){
+
+                game.score+=20;
+
+                game.chaos+=4;
+
+                nearest.vx=
+                    rand(
+                        -8,
+                        8
+                    );
+
+                nearest.vy=
+                    rand(
+                        -8,
+                        8
+                    );
+
+                eventMessage(
+                    "INTERAÇÃO!",
+                    "Você mexeu em "+
+                    nearest.type
+                );
+
+                beep(
+                    400,
+                    .08
+                );
+
+            }
+
+        }
+
+    },
+    100
+);
+
+
+/* =========================================================
+   EVENTOS ESPECIAIS DE CAOS
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        if(
+            game.chaos>70 &&
+            Math.random()<.4
+        ){
+
+            eventMessage(
+                "⚠ CAOS CRÍTICO",
+                "A casa está começando a perceber que você existe."
+            );
+
+            game.shake+=20;
+
+            particleBurst(
+                player.x,
+                player.y,
+                "#ff003c",
+                40
+            );
+
+        }
+
+    },
+    7000
+);
+
+
+/* =========================================================
+   CICLO DIA/NOITE
+========================================================= */
+
+function drawLighting(){
+
+    const cycle=
+        (
+            Math.sin(
+                game.time*.00003
+            )+1
+        )/2;
+
+
+    const alpha=
+        .05+
+        cycle*.2;
+
+
+    ctx.fillStyle=
+        `rgba(
+            20,
+            20,
+            80,
+            ${alpha}
+        )`;
+
+    ctx.fillRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+}
+
+
+const originalDrawFloor=
+    drawFloor;
+
+
+/* =========================================================
+   DECORAÇÃO EXTRA
+========================================================= */
+
+function drawDecorations(){
+
+    /* tapetes */
+
+    const rugs=[
+
+        [220,600,500,250,"#8f3f5f"],
+
+        [1450,800,550,280,"#477b69"],
+
+        [850,2200,500,180,"#5f4b88"],
+
+        [2450,2150,550,180,"#9b6642"]
+
+    ];
+
+
+    for(
+        const r of rugs
+    ){
+
+        ctx.fillStyle=
+            r[4];
+
+        ctx.globalAlpha=.45;
+
+        ctx.fillRect(
+            r[0]-camera.x,
+            r[1]-camera.y,
+            r[2],
+            r[3]
+        );
+
+        ctx.globalAlpha=1;
+
+    }
+
+
+    /* janelas */
+
+    const windows=[
+
+        [300,120,180,15],
+
+        [1500,120,220,15],
+
+        [2700,120,300,15]
+
+    ];
+
+
+    for(
+        const w of windows
+    ){
+
+        ctx.fillStyle=
+            "#80d8ff";
+
+        ctx.fillRect(
+            w[0]-camera.x,
+            w[1]-camera.y,
+            w[2],
+            w[3]
+        );
+
+        ctx.fillStyle=
+            "rgba(255,255,255,.4)";
+
+        ctx.fillRect(
+            w[0]-camera.x,
+            w[1]-camera.y,
+            w[2],
+            3
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   PATCH RENDER
+========================================================= */
+
+const oldLoopRender=
+    loop;
+
+
+/* =========================================================
+   CONTROLE DE SOM
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        if(
+            game.running &&
+            (
+                keys.w||
+                keys.a||
+                keys.s||
+                keys.d
+            )
+        ){
+
+            beep(
+                55,
+                .025,
+                "triangle",
+                .008
+            );
+
+        }
+
+    },
+    180
+);
+
+
+/* =========================================================
+   COMPORTAMENTO DO GATO
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        for(
+            const e of enemies
+        ){
+
+            if(
+                e.type!=="cat"
+            )
+                continue;
+
+
+            if(
+                Math.random()<.25
+            ){
+
+                e.angle=
+                    rand(
+                        -Math.PI,
+                        Math.PI
+                    );
+
+            }
+
+        }
+
+    },
+    1500
+);
+
+
+/* =========================================================
+   GALINHA FICA MAIS BRAVA
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        for(
+            const e of enemies
+        ){
+
+            if(
+                e.type==="chicken"
+            ){
+
+                e.speed=
+                    Math.min(
+                        4,
+                        e.speed+
+                        .05
+                    );
+
+            }
+
+        }
+
+    },
+    2000
+);
+
+
+/* =========================================================
+   MAIS CAOS
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        if(
+            game.running &&
+            Math.random()<.15
+        ){
+
+            const x=
+                rand(
+                    200,
+                    3300
+                );
+
+            const y=
+                rand(
+                    200,
+                    2300
+                );
+
+
+            particleBurst(
+                x,
+                y,
+                "#ffffff",
+                10
+            );
+
+        }
+
+    },
+    500
+);
+
+
+/* =========================================================
+   FADE DE AMBIENTE
+========================================================= */
+
+setInterval(
+    ()=>{
+
+        if(
+            game.running
+        ){
+
+            game.weather=
+                Math.random()<.7
+                    ? "normal"
+                    : "weird";
+
+        }
+
+    },
+    15000
+);
+
+
+/* =========================================================
+   FINAL
+========================================================= */
+
+console.log(
+`
+╔════════════════════════════════════╗
+║          CAOS NA CASA              ║
+║                                    ║
+║  WASD     mover                    ║
+║  SHIFT    correr                   ║
+║  SPACE    pular                    ║
+║  E        interagir                ║
+║  CLICK    jogar objetos            ║
+║  R        gritar                   ║
+║                                    ║
+║  Boa sorte.                        ║
+╚════════════════════════════════════╝
+`
+);
+
+</script>
+
+</body>
+</html>
