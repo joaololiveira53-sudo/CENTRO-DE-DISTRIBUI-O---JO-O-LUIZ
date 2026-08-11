@@ -1,0 +1,94 @@
+<DOCTYPE html>
+    <html lang="pt - BR">
+        <head>
+            <meta charset="UTF-8">
+            <title> painel de gestão de estoque</title>
+            <link rel="stylesheet" href="style.css">
+        </head>
+        <body>
+    
+            <header>
+                <h1> centro de distribuição - controle de estoque</h1>
+                <hr>
+            </header>
+    
+            <aside>
+                <h3> menu de sistemas</h3>
+                <ul>
+                    <li><a href="#"> Visão geral</a></li>
+                    <li><a href="#"> Entrada de materiais</a></li>
+                    <li><a href="#"> Inventarios</a></li>
+                    <li><a href="#"> Relatórios</a></li>
+                </ul>
+            </aside>
+        </body>
+        <aside>
+        </aside>
+    
+        <main>
+            <section>
+                <h2> cadastrar novo item no estoque</h2>
+                <form>
+                    <label for="sku"> Código SKU:</label><br>
+                    <input type="text" id="sku" placeholder="Ex: ELE-001" required><br><br>
+    
+                    <label for="produto"> nome do produto</label><br>
+                    <input type="text" id="produto" placeholder="nome do item" required><br><br>
+    
+                    <label for="categoria"> categoria:</label><br>
+                    <select id="categoria" required>
+                        <option value="">selecione a categoria...</option>
+                        <option value="eletronicos">eletronica</option>
+                        <option value="ferramentas">ferramentas</option>
+                        <option value="embalagens">embalagens</option>
+                        <option value="escritório">escritório</option>
+                    </select><br><br>
+
+                    <label for="quantidade"> quantidade </label><br>
+                    <input type="number" id="quantidade" min="1" required><br><br>
+
+                    <label for="preço"> preço unitario R$ </label><br>
+                    <input type="number" id="preço" step="0.01" placeholder="0.00" required><br><br>
+
+                    <label for="data_recebimento"> data de recebimento: </label><br>
+                    <input type="date" id="data_recebimento" required><br><br>
+
+                    <button type="submit"> cadastrar item </button>
+                    <button type="reset"> limpar campos </button>
+
+                    <section>
+
+                        <hr>
+                    </section>
+                    <h2> inventario atual</h2>
+                    <table border="7">
+                        <head>
+                            <tr>
+                                <th> SKU </th>
+                                <th> item </th>
+                                <th> categoria </th>
+                                <th> qtd em estoque</th>
+                                <th> preços unitarios </th>
+                                <th> status </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td> ELE-102</td>
+                                    <td> teclado</td>
+                                    <td> eletronicos</td>
+                                    <td> 20</td>
+                                    <td> R$ 210,00</td>
+                                    <td> Disponivel</td>
+                                </tr>
+                                <tr>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </head>
+                    </table>
+
+                </form>
+            </section>
+        </main>
+        </html>
